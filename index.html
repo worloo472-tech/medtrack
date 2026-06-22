@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="MedTrack">
+<meta name="theme-color" content="#307FE2">
+<title>MedTrack</title>
+<link rel="manifest" href="/medtrack/manifest.json">
+<link rel="apple-touch-icon" href="/medtrack/icons/icon-192.png">
+<link rel="stylesheet" href="/medtrack/css/app.css">
+</head>
+<body>
+
+<!-- ══════════════ PIN SCREEN ══════════════ -->
+<div id="pin-screen">
+  <div class="pin-logo">💊</div>
+  <div class="pin-app-name">MedTrack</div>
+  <div class="pin-subtitle">Personal medication manager</div>
+  <div class="pin-setup-label" id="pin-setup-label">Enter your PIN</div>
+  <div class="pin-dots">
+    <div class="pin-dot" id="dot0"></div>
+    <div class="pin-dot" id="dot1"></div>
+    <div class="pin-dot" id="dot2"></div>
+    <div class="pin-dot" id="dot3"></div>
+  </div>
+  <div class="pin-pad">
+    <button class="pin-key" onclick="_pinKey('1')">1</button>
+    <button class="pin-key" onclick="_pinKey('2')">2</button>
+    <button class="pin-key" onclick="_pinKey('3')">3</button>
+    <button class="pin-key" onclick="_pinKey('4')">4</button>
+    <button class="pin-key" onclick="_pinKey('5')">5</button>
+    <button class="pin-key" onclick="_pinKey('6')">6</button>
+    <button class="pin-key" onclick="_pinKey('7')">7</button>
+    <button class="pin-key" onclick="_pinKey('8')">8</button>
+    <button class="pin-key" onclick="_pinKey('9')">9</button>
+    <button class="pin-key empty"></button>
+    <button class="pin-key" onclick="_pinKey('0')">0</button>
+    <button class="pin-key del" onclick="_pinDel()">⌫</button>
+  </div>
+  <div class="pin-error" id="pin-error"></div>
+</div>
+
+<!-- ══════════════ APP SHELL ══════════════ -->
+<div id="app">
+
+  <header class="app-header">
+    <svg width="34" height="34" viewBox="0 0 36 36" fill="none">
+      <circle cx="18" cy="18" r="18" fill="rgba(255,255,255,0.18)"/>
+      <g transform="translate(18,18) rotate(45)">
+        <rect x="-11" y="-5" width="22" height="10" rx="5" fill="white" opacity="0.15"/>
+        <rect x="-11" y="-5" width="11" height="10" rx="5" fill="white" opacity="0.95"/>
+        <rect x="0"  y="-5" width="11" height="10" rx="5" fill="#84BD00" opacity="0.95"/>
+        <line x1="0" y1="-5" x2="0" y2="5" stroke="white" stroke-width="1.5" opacity="0.6"/>
+      </g>
+    </svg>
+    <div>
+      <h1>MedTrack</h1>
+      <p>Personal medication manager</p>
+    </div>
+    <button class="header-lock" onclick="_lockApp()">🔒 Lock</button>
+  </header>
+
+  <nav class="nav-tabs">
+    <button class="nav-tab active" data-view="today"     onclick="_showView('today')">
+      <span class="nav-tab-icon">🏠</span>Today
+    </button>
+    <button class="nav-tab" data-view="scripts"   onclick="_showView('scripts')">
+      <span class="nav-tab-icon">💊</span>Scripts
+    </button>
+    <button class="nav-tab" data-view="tracker"   onclick="_showView('tracker')">
+      <span class="nav-tab-icon">✅</span>Doses
+    </button>
+    <button class="nav-tab" data-view="collect"   onclick="_showView('collect')">
+      <span class="nav-tab-icon">🔁</span>Repeats
+    </button>
+    <button class="nav-tab" data-view="caregiver" onclick="_showView('caregiver')">
+      <span class="nav-tab-icon">👁️</span>Carer
+    </button>
+    <button class="nav-tab" data-view="add"       onclick="_showView('add')">
+      <span class="nav-tab-icon">＋</span>Add
+    </button>
+  </nav>
+
+  <!-- Notification permission banner -->
+  <div id="notif-banner" class="notif-banner" style="display:none;margin:12px 16px 0;">
+    <span>🔔</span>
+    <span>Enable notifications for script expiry reminders</span>
+    <button onclick="_requestNotif()">Enable</button>
+  </div>
+
+  <div class="view-scroll">
+
+    <!-- TODAY -->
+    <div class="view active" id="view-today">
+      <p class="today-date" id="today-date-label"></p>
+      <div id="today-content"></div>
+    </div>
+
+    <!-- SCRIPTS -->
+    <div class="view" id="view-scripts">
+      <div id="scripts-content"></div>
+    </div>
+
+    <!-- DOSE TRACKER -->
+    <div class="view" id="view-tracker">
+      <div class="card">
+        <div class="card-title">Today's Doses</div>
+        <div id="dose-buckets"></div>
+      </div>
+      <div class="card" id="dose-history-card">
+        <div class="card-title">Recent Dose Log</div>
+        <div id="dose-history-list"></div>
+      </div>
+    </div>
+
+    <!-- REPEATS -->
+    <div class="view" id="view-collect">
+      <div id="collect-content"></div>
+    </div>
+
+    <!-- CAREGIVER -->
+    <div class="view" id="view-caregiver">
+      <div id="caregiver-content"></div>
+    </div>
+
+    <!-- ADD SCRIPT -->
+    <div class="view" id="view-add">
+      <div class="card">
+        <div class="card-title">Add Medication</div>
+
+        <label>Pharmaceutical name *</label>
+        <input type="text" id="add-pharma" placeholder="e.g. Prednisolone">
+
+        <label>Brand name <span style="font-weight:400;color:var(--grey-mid);">(optional)</span></label>
+        <input type="text" id="add-brand" placeholder="e.g. Panafcort">
+
+        <label>Dose on bottle *</label>
+        <input type="text" id="add-dose" placeholder="e.g. 25mg once daily">
+
+        <label>Time(s) of day</label>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px;" id="add-times">
+          <label style="display:flex;align-items:center;gap:6px;font-weight:400;margin:0;cursor:pointer;">
+            <input type="checkbox" value="morning" style="width:auto"> Morning
+          </label>
+          <label style="display:flex;align-items:center;gap:6px;font-weight:400;margin:0;cursor:pointer;">
+            <input type="checkbox" value="midday" style="width:auto"> Midday
+          </label>
+          <label style="display:flex;align-items:center;gap:6px;font-weight:400;margin:0;cursor:pointer;">
+            <input type="checkbox" value="evening" style="width:auto"> Evening
+          </label>
+          <label style="display:flex;align-items:center;gap:6px;font-weight:400;margin:0;cursor:pointer;">
+            <input type="checkbox" value="night" style="width:auto"> Night
+          </label>
+        </div>
+
+        <label>Script date</label>
+        <input type="date" id="add-date">
+
+        <label>Script expiry date <span style="font-weight:400;color:var(--grey-mid);">(usually 12 months from script date)</span></label>
+        <input type="date" id="add-expiry">
+
+        <label>Total repeats on script</label>
+        <input type="number" id="add-repeats" min="0" max="12" placeholder="e.g. 5">
+
+        <label>Repeats already used <span style="font-weight:400;color:var(--grey-mid);">(leave blank if starting fresh)</span></label>
+        <input type="number" id="add-repeats-used" min="0" max="12" placeholder="e.g. 2">
+
+        <label>Prescribing doctor</label>
+        <input type="text" id="add-doctor" placeholder="e.g. Dr Smith">
+
+        <label>Notes / Pharmacy</label>
+        <input type="text" id="add-notes" placeholder="e.g. Chemist Warehouse Geelong">
+
+        <!-- Tapering -->
+        <div style="margin-top:16px;padding-top:14px;border-top:1px solid #eef0f5;">
+          <div style="display:flex;align-items:center;justify-content:space-between;">
+            <div>
+              <div style="font-size:0.8rem;font-weight:700;color:var(--grey-dark);">Tapering / Special Dosing</div>
+              <div style="font-size:0.72rem;color:var(--grey-mid);margin-top:2px;">Doctor has given extra dosing instructions?</div>
+            </div>
+            <label style="display:flex;align-items:center;gap:6px;font-weight:400;margin:0;cursor:pointer;">
+              <input type="checkbox" id="add-taper-toggle" style="width:auto" onchange="_toggleTaperAdd()">
+              <span style="font-size:0.82rem;font-weight:600;color:var(--orange);">Yes</span>
+            </label>
+          </div>
+          <div id="add-taper-area" style="display:none;margin-top:10px;">
+            <div class="alert alert-warn">⚠️ Tapering instructions override the bottle dose. Record the doctor's full schedule below.</div>
+            <textarea id="add-taper-notes" placeholder="e.g. Week 1: 40mg daily&#10;Week 2: 30mg daily&#10;Week 3: 20mg daily&#10;Then stop — do not stop abruptly"></textarea>
+          </div>
+        </div>
+
+        <div style="margin-top:20px;display:flex;gap:10px;">
+          <button class="btn btn-primary btn-full" onclick="_saveScript()">Save Medication</button>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- end view-scroll -->
+</div><!-- end app -->
+
+<!-- ══════════════ MODALS ══════════════ -->
+
+<!-- Dose confirm -->
+<div class="modal-overlay" id="dose-modal">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title" id="dose-modal-title"></div>
+    <div class="modal-subtitle" id="dose-modal-subtitle"></div>
+    <div style="display:flex;flex-direction:column;gap:10px;margin-top:8px;">
+      <button class="btn btn-green btn-full" onclick="_confirmDose('taken')">✅ Taken now</button>
+      <button class="btn btn-full" style="background:#fff4e0;color:var(--orange);border:2px solid var(--orange);" onclick="_confirmDose('unsure')">🤔 Not sure / will take soon</button>
+      <button class="btn btn-outline btn-full" onclick="document.getElementById('dose-modal').classList.remove('open')">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- Taper view -->
+<div class="modal-overlay" id="taper-modal">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title" id="taper-modal-title"></div>
+    <div class="modal-subtitle">Doctor's dosing instructions</div>
+    <div style="white-space:pre-wrap;font-size:0.88rem;line-height:1.7;color:var(--text);background:#fffaf5;border:1.5px solid var(--orange);border-radius:10px;padding:14px;" id="taper-modal-body"></div>
+    <button class="btn btn-outline btn-full" style="margin-top:16px;" onclick="document.getElementById('taper-modal').classList.remove('open')">Close</button>
+  </div>
+</div>
+
+<!-- Taper edit -->
+<div class="modal-overlay" id="taper-edit-modal">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title" id="taper-edit-title"></div>
+    <div class="modal-subtitle">Edit tapering / special dosing instructions</div>
+    <textarea id="taper-edit-notes" style="min-height:160px;margin-bottom:14px;" placeholder="e.g. Week 1: 40mg daily&#10;Week 2: 30mg daily&#10;Then stop — do not stop abruptly"></textarea>
+    <div style="display:flex;gap:10px;">
+      <button class="btn btn-primary btn-full" onclick="_saveTaperEdit()">Save changes</button>
+      <button class="btn btn-outline btn-full" onclick="_closeTaperEdit()">Cancel</button>
+    </div>
+    <div style="margin-top:12px;text-align:center;">
+      <button style="background:none;border:none;font-size:0.78rem;color:var(--grey-mid);cursor:pointer;text-decoration:underline;" onclick="_removeTaper()">Remove tapering from this medication</button>
+    </div>
+  </div>
+</div>
+
+<!-- Edit script -->
+<div class="modal-overlay" id="edit-script-modal">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title">Edit Medication</div>
+    <div class="modal-subtitle" id="edit-script-subtitle"></div>
+
+    <label>Pharmaceutical name *</label>
+    <input type="text" id="edit-pharma">
+    <label>Brand name</label>
+    <input type="text" id="edit-brand">
+    <label>Dose *</label>
+    <input type="text" id="edit-dose">
+
+    <label>Time(s) of day</label>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px;" id="edit-times">
+      <label style="display:flex;align-items:center;gap:6px;font-weight:400;margin:0;cursor:pointer;"><input type="checkbox" value="morning" style="width:auto"> Morning</label>
+      <label style="display:flex;align-items:center;gap:6px;font-weight:400;margin:0;cursor:pointer;"><input type="checkbox" value="midday"  style="width:auto"> Midday</label>
+      <label style="display:flex;align-items:center;gap:6px;font-weight:400;margin:0;cursor:pointer;"><input type="checkbox" value="evening" style="width:auto"> Evening</label>
+      <label style="display:flex;align-items:center;gap:6px;font-weight:400;margin:0;cursor:pointer;"><input type="checkbox" value="night"   style="width:auto"> Night</label>
+    </div>
+
+    <label>Script date</label>
+    <input type="date" id="edit-date">
+    <label>Script expiry date</label>
+    <input type="date" id="edit-expiry">
+    <label>Total repeats</label>
+    <input type="number" id="edit-repeats" min="0" max="12">
+    <label>Repeats remaining</label>
+    <input type="number" id="edit-repeats-remaining" min="0" max="12">
+    <label>Prescribing doctor</label>
+    <input type="text" id="edit-doctor">
+    <label>Notes / Pharmacy</label>
+    <input type="text" id="edit-notes">
+
+    <div style="margin-top:20px;display:flex;gap:10px;">
+      <button class="btn btn-primary btn-full" onclick="_saveEditScript()">Save Changes</button>
+      <button class="btn btn-outline btn-full" onclick="_closeEditScript()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="/medtrack/js/app.js"></script>
+</body>
+</html>
